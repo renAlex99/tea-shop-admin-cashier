@@ -1,0 +1,1022 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>လက်ဖက်ရည်ဆိုင် POS စနစ်</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --primary: #1b5e20;
+      --primary-hover: #144718;
+      --accent: #e65100;
+      --danger: #c62828;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Pyidaungsu", "Noto Sans Myanmar", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    /* Login Screen */
+    .login-wrapper {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .login-card {
+      background: var(--card);
+      width: 100%;
+      max-width: 390px;
+      padding: 28px;
+      border-radius: 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    .login-card h1 {
+      font-size: 1.35rem;
+      color: var(--primary);
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .login-card p.sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+    }
+
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .form-group input:focus, .form-group select:focus {
+      border-color: var(--primary);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.15s;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+    }
+    .btn-sm { padding: 6px 10px; font-size: 0.84rem; }
+    .w-full { width: 100%; }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.86rem;
+      margin-top: 8px;
+      text-align: center;
+      min-height: 20px;
+    }
+
+    /* Topbar */
+    .app { display: none; min-height: 100vh; flex-direction: column; }
+    .topbar {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { font-weight: 700; font-size: 1.1rem; }
+    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav-tab {
+      background: rgba(255, 255, 255, 0.15);
+      color: #fff;
+      border: none;
+      padding: 7px 12px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .nav-tab.active {
+      background: #fff;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .user-bar { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; }
+
+    /* Main Content */
+    .container {
+      padding: 18px 20px;
+      max-width: 1320px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+
+    /* POS Grid */
+    .pos-layout {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .pos-layout { grid-template-columns: 1fr; }
+    }
+
+    .cat-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .cat-btn {
+      padding: 7px 14px;
+      border-radius: 20px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+
+    .cat-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 12px;
+    }
+
+    .menu-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.1s, box-shadow 0.1s;
+    }
+
+    .menu-item:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+      border-color: var(--primary);
+    }
+
+    .menu-item .name { font-weight: 700; font-size: 0.98rem; margin-bottom: 4px; }
+    .menu-item .cat { font-size: 0.78rem; color: var(--muted); margin-bottom: 8px; }
+    .menu-item .price { font-weight: 700; color: var(--accent); font-size: 0.96rem; }
+
+    /* Cart / Order Panel */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+
+    .panel h2 { font-size: 1.08rem; margin-bottom: 12px; }
+
+    .cart-list {
+      max-height: 310px;
+      overflow-y: auto;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .cart-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px dashed #e5e7eb;
+      gap: 8px;
+    }
+
+    .cart-row:last-child { border-bottom: none; }
+    .qty-controls { display: flex; align-items: center; gap: 5px; }
+    .qty-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      background: #f9fafb;
+      cursor: pointer;
+      font-weight: 700;
+    }
+
+    .total-line {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.12rem;
+      font-weight: 700;
+      margin: 10px 0 14px;
+    }
+
+    /* Admin Sections */
+    .admin-section { display: none; }
+    .admin-section.active { display: block; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .stat-card .label { font-size: 0.85rem; color: var(--muted); }
+    .stat-card .val { font-size: 1.35rem; font-weight: 700; color: var(--primary); margin-top: 4px; }
+
+    .inline-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+      align-items: end;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+
+    th { background: #f9fafb; font-weight: 700; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.78rem;
+      background: #e8f5e9;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .db-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .note-box {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      color: #6d4c00;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN PAGE -->
+  <div id="loginView" class="login-wrapper">
+    <form id="loginForm" class="login-card">
+      <h1>🍵 လက်ဖက်ရည်ဆိုင် POS</h1>
+      <p class="sub">အကောင့်ဝင်ရန် အသုံးပြုသူအမည်နှင့် စကားဝှက် ရိုက်ထည့်ပါ</p>
+
+      <div class="form-group">
+        <label for="loginUser">အသုံးပြုသူအမည် (Username)</label>
+        <input id="loginUser" type="text" placeholder="ဥပမာ - admin သို့မဟုတ် cashier1" required />
+      </div>
+
+      <div class="form-group">
+        <label for="loginPass">စကားဝှက် (Password)</label>
+        <input id="loginPass" type="password" placeholder="စကားဝှက် ရိုက်ထည့်ပါ" required />
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full">ဝင်ရောက်မည် (Login)</button>
+      <div id="loginError" class="error-msg"></div>
+    </form>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="appView" class="app">
+    <header class="topbar">
+      <div class="brand">🍵 လက်ဖက်ရည်ဆိုင် စီမံခန့်ခွဲမှုနှင့် POS</div>
+
+      <nav id="navTabs" class="nav-tabs"></nav>
+
+      <div class="user-bar">
+        <span id="currentUserBadge"></span>
+        <button id="logoutBtn" class="btn btn-outline btn-sm">ထွက်မည်</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- POS TAB (CASHIER & ADMIN) -->
+      <section id="tab-pos" class="admin-section active">
+        <div class="pos-layout">
+          <div>
+            <div id="categoryBar" class="cat-bar"></div>
+            <div id="menuGrid" class="menu-grid"></div>
+          </div>
+
+          <aside class="panel">
+            <h2>🧾 လက်ရှိ ဘောင်ချာ (Current Order)</h2>
+            <div class="form-group">
+              <label for="tableInput">စားပွဲ / မှာယူမှုအမျိုးအစား</label>
+              <input id="tableInput" type="text" placeholder="ဥပမာ - စားပွဲ (၁) သို့မဟုတ် ပါဆယ်" value="စားပွဲ (၁)" />
+            </div>
+
+            <div id="cartList" class="cart-list"></div>
+
+            <div class="form-group">
+              <label for="cashReceived">ငွေလက်ခံရရှိမှု (ကျပ်)</label>
+              <input id="cashReceived" type="number" min="0" step="100" placeholder="0" />
+            </div>
+
+            <div class="total-line">
+              <span>စုစုပေါင်းကျသင့်ငွေ</span>
+              <span id="cartTotal">0 ကျပ်</span>
+            </div>
+
+            <div class="total-line" style="font-size:0.98rem; color:var(--primary); margin-top:-6px;">
+              <span>ပြန်အမ်းငွေ</span>
+              <span id="changeAmount">0 ကျပ်</span>
+            </div>
+
+            <div style="display:flex; gap:8px;">
+              <button id="clearCartBtn" class="btn btn-outline" style="flex:1;">ရှင်းမည်</button>
+              <button id="checkoutBtn" class="btn btn-accent" style="flex:2;">ငွေရှင်းမည် (Checkout)</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ADMIN: MENU MANAGEMENT -->
+      <section id="tab-menu" class="admin-section">
+        <div class="panel" style="margin-bottom:16px;">
+          <h2>📋 မီနူးအသစ် ထည့်ရန် / ပြင်ရန်</h2>
+          <form id="menuForm" class="inline-form">
+            <input type="hidden" id="editMenuId" />
+            <div>
+              <label for="menuName">အမည်</label>
+              <input id="menuName" type="text" placeholder="ဥပမာ - လက်ဖက်ရည်ကြမ်း" required />
+            </div>
+            <div>
+              <label for="menuCat">အမျိုးအစား</label>
+              <input id="menuCat" type="text" placeholder="ဥပမာ - လက်ဖက်ရည်" required />
+            </div>
+            <div>
+              <label for="menuPrice">ဈေးနှုန်း (ကျပ်)</label>
+              <input id="menuPrice" type="number" min="0" step="100" placeholder="1500" required />
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="submit" class="btn btn-primary" style="flex:1;">သိမ်းမည်</button>
+              <button type="button" id="cancelEditMenu" class="btn btn-outline" style="display:none;">မလုပ်တော့</button>
+            </div>
+          </form>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>အမည်</th>
+              <th>အမျိုးအစား</th>
+              <th>ဈေးနှုန်း</th>
+              <th>လုပ်ဆောင်ချက်</th>
+            </tr>
+          </thead>
+          <tbody id="menuTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- ADMIN: SALES & REPORTS -->
+      <section id="tab-sales" class="admin-section">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="label">စုစုပေါင်း ရောင်းရငွေ</div>
+            <div id="statTotalSales" class="val">0 ကျပ်</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">စုစုပေါင်း ဘောင်ချာအရေအတွက်</div>
+            <div id="statOrderCount" class="val">0</div>
+          </div>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>ဘောင်ချာအမှတ်</th>
+              <th>အချိန်</th>
+              <th>စားပွဲ / အမျိုးအစား</th>
+              <th>ငွေကိုင်</th>
+              <th>မှာယူခဲ့သော ပစ္စည်းများ</th>
+              <th>ကျသင့်ငွေ</th>
+            </tr>
+          </thead>
+          <tbody id="salesTableBody"></tbody>
+        </table>
+      </section>
+
+      <!-- ADMIN: USERS & LOCAL DB FILE -->
+      <section id="tab-system" class="admin-section">
+        <div class="panel" style="margin-bottom:18px;">
+          <h2>💾 ဖိုင်ဖြင့် ဒေတာဘေ့စ် သိမ်းဆည်းခြင်း / ပြန်ထည့်ခြင်း</h2>
+          <div class="note-box">
+            ဒေတာများကို Browser ထဲတွင် အလိုအလျောက် သိမ်းဆည်းထားပြီး <b>JSON ဖိုင်</b> အဖြစ် Export ထုတ်ယူခြင်း သို့မဟုတ် အခြား ဖိုင်မှ Import ပြန်သွင်းခြင်း ပြုလုပ်နိုင်ပါသည်။
+          </div>
+          <div class="db-actions">
+            <button id="exportDbBtn" class="btn btn-primary">⬇️ Database ဖိုင် ထုတ်ယူမည် (.json)</button>
+            <label class="btn btn-outline" style="cursor:pointer;">
+              ⬆️ Database ဖိုင် ထည့်သွင်းမည် (.json)
+              <input id="importDbInput" type="file" accept=".json,application/json" style="display:none;" />
+            </label>
+            <button id="resetDemoDbBtn" class="btn btn-danger">♻️ မူလဒေတာ ပြန်တင်မည်</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:16px;">
+          <h2>👥 အသုံးပြုသူ (Admin / Cashier) အကောင့်သစ် ထည့်ရန်</h2>
+          <form id="userForm" class="inline-form">
+            <div>
+              <label for="newUsername">Username</label>
+              <input id="newUsername" type="text" placeholder="ဥပမာ - cashier2" required />
+            </div>
+            <div>
+              <label for="newFullName">အမည်</label>
+              <input id="newFullName" type="text" placeholder="ဥပမာ - မမိုး (ငွေကိုင်)" required />
+            </div>
+            <div>
+              <label for="newPassword">စကားဝှက်</label>
+              <input id="newPassword" type="text" placeholder="1234" required />
+            </div>
+            <div>
+              <label for="newRole">အခန်းကဏ္ဍ (Role)</label>
+              <select id="newRole">
+                <option value="cashier">Cashier (ငွေကိုင်)</option>
+                <option value="admin">Admin (စီမံခန့်ခွဲသူ)</option>
+              </select>
+            </div>
+            <div>
+              <button type="submit" class="btn btn-primary w-full">အကောင့်ထည့်မည်</button>
+            </div>
+          </form>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>အမည်</th>
+              <th>Role</th>
+              <th>လုပ်ဆောင်ချက်</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const DB_KEY = "TEA_SHOP_POS_DB_V1";
+
+    const DEFAULT_DB = {
+      users: [
+        { id: "u1", username: "admin", password: "1234", name: "မန်နေဂျာ (Admin)", role: "admin" },
+        { id: "u2", username: "cashier1", password: "1234", name: "ငွေကိုင် (၁)", role: "cashier" }
+      ],
+      menu: [
+        { id: "m1", name: "လက်ဖက်ရည်", category: "လက်ဖက်ရည်", price: 2500 },
+        { id: "m2", name: "လက်ဖက်ရည်တိုင်ကီ", category: "လက်ဖက်ရည်", price: 3500 },
+        { id: "m3", name: "လက်ဖက်ရည်ပါဆယ်", category: "လက်ဖက်ရည်", price: 3500 },
+        { id: "m4", name: "အီကြာကွေး", category: "မုန့်", price: 1000 },
+        { id: "m5", name: "ပလာတာ (ချက်ပဲ)", category: "မုန့်", price: 2500 },
+        { id: "m6", name: "နံပြား", category: "မုန့်", price: 1500 },
+        { id: "m7", name: "ထမင်းကြော်", category: "ထမင်း/ခေါက်ဆွဲ", price: 4500 },
+        { id: "m8", name: "ခေါက်ဆွဲကြော်", category: "ထမင်း/ခေါက်ဆွဲ", price: 8000 },
+        { id: "m9", name: "တိုင်ကီပါဆယ်", category: "လက်ဖက်ရည်", price: 4500 },
+        { id: "m10", name: "မိုင်းဆဲပင်း (၁ပွဲ)", category: "မုန့်", price: 2000 },
+        { id: "m11", name: "မိုင်းဆဲပင်း (၁လိပ်)", category: "ထမင်း/ခေါက်ဆွဲ", price: 500 }
+      ],
+      orders: []
+    };
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(DB_KEY);
+        if (!raw) {
+          localStorage.setItem(DB_KEY, JSON.stringify(DEFAULT_DB));
+          return structuredClone(DEFAULT_DB);
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          users: Array.isArray(parsed.users) ? parsed.users : structuredClone(DEFAULT_DB.users),
+          menu: Array.isArray(parsed.menu) ? parsed.menu : structuredClone(DEFAULT_DB.menu),
+          orders: Array.isArray(parsed.orders) ? parsed.orders : []
+        };
+      } catch {
+        return structuredClone(DEFAULT_DB);
+      }
+    }
+
+    function saveDB() {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    }
+
+    function formatMMK(amount) {
+      return Number(amount || 0).toLocaleString("en-US") + " ကျပ်";
+    }
+
+    let db = loadDB();
+    let currentUser = null;
+    let selectedCategory = "All";
+    let cart = [];
+
+    // Elements
+    const loginView = document.getElementById("loginView");
+    const appView = document.getElementById("appView");
+    const loginForm = document.getElementById("loginForm");
+    const loginError = document.getElementById("loginError");
+    const navTabs = document.getElementById("navTabs");
+    const currentUserBadge = document.getElementById("currentUserBadge");
+
+    // Login
+    loginForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = document.getElementById("loginUser").value.trim();
+      const password = document.getElementById("loginPass").value;
+
+      const user = db.users.find(
+        (u) => u.username.toLowerCase() === username.toLowerCase() && u.password === password
+      );
+
+      if (!user) {
+        loginError.textContent = "အသုံးပြုသူအမည် သို့မဟုတ် စကားဝှက် မှားယွင်းနေပါသည်။";
+        return;
+      }
+
+      loginError.textContent = "";
+      currentUser = user;
+      cart = [];
+      selectedCategory = "All";
+      enterApp();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      currentUser = null;
+      loginForm.reset();
+      appView.style.display = "none";
+      loginView.style.display = "flex";
+    });
+
+    function enterApp() {
+      loginView.style.display = "none";
+      appView.style.display = "flex";
+      currentUserBadge.textContent = `${currentUser.name} (${currentUser.role.toUpperCase()})`;
+
+      buildNavTabs();
+      switchTab("pos");
+      renderPOS();
+      if (currentUser.role === "admin") {
+        renderMenuAdmin();
+        renderSalesAdmin();
+        renderSystemAdmin();
+      }
+    }
+
+    function buildNavTabs() {
+      const tabs = [{ id: "pos", label: "🛒 POS ရောင်းချရန်" }];
+      if (currentUser.role === "admin") {
+        tabs.push(
+          { id: "menu", label: "📋 မီနူးစီမံရန်" },
+          { id: "sales", label: "📊 ရောင်းအားစာရင်း" },
+          { id: "system", label: "💾 ဒေတာဘေ့စ်နှင့် အကောင့်များ" }
+        );
+      }
+
+      navTabs.innerHTML = "";
+      tabs.forEach((t, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "nav-tab" + (idx === 0 ? " active" : "");
+        btn.dataset.tab = t.id;
+        btn.textContent = t.label;
+        btn.addEventListener("click", () => switchTab(t.id));
+        navTabs.appendChild(btn);
+      });
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll(".nav-tab").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === tabId);
+      });
+      document.querySelectorAll(".admin-section").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === "tab-" + tabId);
+      });
+
+      if (tabId === "pos") renderPOS();
+      if (tabId === "menu") renderMenuAdmin();
+      if (tabId === "sales") renderSalesAdmin();
+      if (tabId === "system") renderSystemAdmin();
+    }
+
+    // POS LOGIC
+    function renderPOS() {
+      const categories = ["All", ...new Set(db.menu.map((m) => m.category))];
+      const catBar = document.getElementById("categoryBar");
+      catBar.innerHTML = "";
+
+      categories.forEach((cat) => {
+        const btn = document.createElement("button");
+        btn.className = "cat-btn" + (selectedCategory === cat ? " active" : "");
+        btn.textContent = cat === "All" ? "အားလုံး" : cat;
+        btn.addEventListener("click", () => {
+          selectedCategory = cat;
+          renderPOS();
+        });
+        catBar.appendChild(btn);
+      });
+
+      const menuGrid = document.getElementById("menuGrid");
+      menuGrid.innerHTML = "";
+
+      const items = selectedCategory === "All"
+        ? db.menu
+        : db.menu.filter((m) => m.category === selectedCategory);
+
+      items.forEach((item) => {
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "menu-item";
+        card.innerHTML = `
+          <div class="name">${escapeHTML(item.name)}</div>
+          <div class="cat">${escapeHTML(item.category)}</div>
+          <div class="price">${formatMMK(item.price)}</div>
+        `;
+        card.addEventListener("click", () => addToCart(item));
+        menuGrid.appendChild(card);
+      });
+
+      renderCart();
+    }
+
+    function addToCart(item) {
+      const existing = cart.find((c) => c.id === item.id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        cart.push({ id: item.id, name: item.name, price: item.price, qty: 1 });
+      }
+      renderCart();
+    }
+
+    function updateQty(id, delta) {
+      const idx = cart.findIndex((c) => c.id === id);
+      if (idx === -1) return;
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      renderCart();
+    }
+
+    function renderCart() {
+      const cartList = document.getElementById("cartList");
+      if (cart.length === 0) {
+        cartList.innerHTML = `<p style="color:var(--muted); padding:20px 0; text-align:center; font-size:0.9rem;">မီနူးမှ ပစ္စည်းများကို နှိပ်၍ ထည့်ပါ</p>`;
+      } else {
+        cartList.innerHTML = "";
+        cart.forEach((c) => {
+          const row = document.createElement("div");
+          row.className = "cart-row";
+          row.innerHTML = `
+            <div>
+              <div style="font-weight:600;">${escapeHTML(c.name)}</div>
+              <div style="font-size:0.82rem; color:var(--muted);">${formatMMK(c.price)} x ${c.qty}</div>
+            </div>
+            <div class="qty-controls">
+              <button type="button" class="qty-btn" onclick="updateQty('${c.id}', -1)">-</button>
+              <span style="min-width:20px; text-align:center; font-weight:700;">${c.qty}</span>
+              <button type="button" class="qty-btn" onclick="updateQty('${c.id}', 1)">+</button>
+            </div>
+          `;
+          cartList.appendChild(row);
+        });
+      }
+
+      const total = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+      document.getElementById("cartTotal").textContent = formatMMK(total);
+      updateChange(total);
+    }
+
+    const cashInput = document.getElementById("cashReceived");
+    cashInput.addEventListener("input", () => {
+      const total = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+      updateChange(total);
+    });
+
+    function updateChange(total) {
+      const received = Number(cashInput.value || 0);
+      const change = received > total ? received - total : 0;
+      document.getElementById("changeAmount").textContent = formatMMK(change);
+    }
+
+    document.getElementById("clearCartBtn").addEventListener("click", () => {
+      cart = [];
+      cashInput.value = "";
+      renderCart();
+    });
+
+    document.getElementById("checkoutBtn").addEventListener("click", () => {
+      if (cart.length === 0) {
+        alert("ဘောင်ချာထဲတွင် ပစ္စည်းမရှိသေးပါ။");
+        return;
+      }
+
+      const total = cart.reduce((sum, c) => sum + c.price * c.qty, 0);
+      const tableInfo = document.getElementById("tableInput").value.trim() || "စားပွဲ";
+
+      const order = {
+        id: "ORD-" + Date.now().toString().slice(-6),
+        time: new Date().toLocaleString("my-MM"),
+        table: tableInfo,
+        cashier: currentUser.name,
+        items: cart.map((c) => ({ ...c })),
+        total
+      };
+
+      db.orders.unshift(order);
+      saveDB();
+
+      alert(`ငွေရှင်းပြီးပါပြီ!\nဘောင်ချာအမှတ်: ${order.id}\nစုစုပေါင်း: ${formatMMK(total)}`);
+      cart = [];
+      cashInput.value = "";
+      renderCart();
+    });
+
+    // ADMIN: MENU CRUD
+    const menuForm = document.getElementById("menuForm");
+    const cancelEditMenu = document.getElementById("cancelEditMenu");
+
+    menuForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (currentUser.role !== "admin") return;
+
+      const editId = document.getElementById("editMenuId").value;
+      const name = document.getElementById("menuName").value.trim();
+      const category = document.getElementById("menuCat").value.trim();
+      const price = Number(document.getElementById("menuPrice").value);
+
+      if (editId) {
+        const idx = db.menu.findIndex((m) => m.id === editId);
+        if (idx !== -1) {
+          db.menu[idx] = { ...db.menu[idx], name, category, price };
+        }
+      } else {
+        db.menu.push({ id: "m-" + Date.now(), name, category, price });
+      }
+
+      saveDB();
+      resetMenuForm();
+      renderMenuAdmin();
+      renderPOS();
+    });
+
+    cancelEditMenu.addEventListener("click", resetMenuForm);
+
+    function resetMenuForm() {
+      menuForm.reset();
+      document.getElementById("editMenuId").value = "";
+      cancelEditMenu.style.display = "none";
+    }
+
+    function renderMenuAdmin() {
+      const tbody = document.getElementById("menuTableBody");
+      tbody.innerHTML = "";
+      db.menu.forEach((m) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHTML(m.name)}</td>
+          <td>${escapeHTML(m.category)}</td>
+          <td>${formatMMK(m.price)}</td>
+          <td>
+            <button class="btn btn-outline btn-sm" onclick="editMenuItem('${m.id}')">ပြင်ရန်</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteMenuItem('${m.id}')">ဖျက်ရန်</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.editMenuItem = function (id) {
+      const item = db.menu.find((m) => m.id === id);
+      if (!item) return;
+      document.getElementById("editMenuId").value = item.id;
+      document.getElementById("menuName").value = item.name;
+      document.getElementById("menuCat").value = item.category;
+      document.getElementById("menuPrice").value = item.price;
+      cancelEditMenu.style.display = "inline-block";
+    };
+
+    window.deleteMenuItem = function (id) {
+      if (!confirm("ဤမီနူးကို ဖျက်မှာ သေချာပါသလား?")) return;
+      db.menu = db.menu.filter((m) => m.id !== id);
+      saveDB();
+      renderMenuAdmin();
+      renderPOS();
+    };
+
+    // ADMIN: SALES
+    function renderSalesAdmin() {
+      const totalSales = db.orders.reduce((sum, o) => sum + o.total, 0);
+      document.getElementById("statTotalSales").textContent = formatMMK(totalSales);
+      document.getElementById("statOrderCount").textContent = db.orders.length;
+
+      const tbody = document.getElementById("salesTableBody");
+      tbody.innerHTML = "";
+
+      if (db.orders.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted);">ရောင်းချထားသော ဘောင်ချာ မရှိသေးပါ။</td></tr>`;
+        return;
+      }
+
+      db.orders.forEach((o) => {
+        const itemSummary = o.items.map((i) => `${escapeHTML(i.name)} (${i.qty})`).join(", ");
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><b>${escapeHTML(o.id)}</b></td>
+          <td>${escapeHTML(o.time)}</td>
+          <td>${escapeHTML(o.table)}</td>
+          <td>${escapeHTML(o.cashier)}</td>
+          <td>${itemSummary}</td>
+          <td><b>${formatMMK(o.total)}</b></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ADMIN: SYSTEM (EXPORT / IMPORT JSON & USERS)
+    document.getElementById("exportDbBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `tea-shop-db-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("importDbInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (!Array.isArray(imported.users) || !Array.isArray(imported.menu) || !Array.isArray(imported.orders)) {
+            alert("မှန်ကန်သော Database JSON ဖိုင် မဟုတ်ပါ။");
+            return;
+          }
+          db = imported;
+          saveDB();
+          alert("Database ဖိုင်ကို အောင်မြင်စွာ ထည့်သွင်းပြီးပါပြီ။");
+          renderPOS();
+          renderMenuAdmin();
+          renderSalesAdmin();
+          renderSystemAdmin();
+        } catch {
+          alert("JSON ဖိုင် ဖတ်၍မရပါ။");
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = "";
+    });
+
+    document.getElementById("resetDemoDbBtn").addEventListener("click", () => {
+      if (!confirm("မူလ နမူနာဒေတာများသို့ ပြန်ပြောင်းမှာ သေချာပါသလား?")) return;
+      db = structuredClone(DEFAULT_DB);
+      saveDB();
+      renderPOS();
+      renderMenuAdmin();
+      renderSalesAdmin();
+      renderSystemAdmin();
+    });
+
+    document.getElementById("userForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const username = document.getElementById("newUsername").value.trim();
+      const name = document.getElementById("newFullName").value.trim();
+      const password = document.getElementById("newPassword").value;
+      const role = document.getElementById("newRole").value;
+
+      if (db.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+        alert("ဤ Username ရှိပြီးသား ဖြစ်နေပါသည်။");
+        return;
+      }
+
+      db.users.push({ id: "u-" + Date.now(), username, name, password, role });
+      saveDB();
+      e.target.reset();
+      renderSystemAdmin();
+    });
+
+    function renderSystemAdmin() {
+      const tbody = document.getElementById("usersTableBody");
+      tbody.innerHTML = "";
+      db.users.forEach((u) => {
+        const canDelete = u.username !== "admin";
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHTML(u.username)}</td>
+          <td>${escapeHTML(u.name)}</td>
+          <td><span class="badge">${escapeHTML(u.role)}</span></td>
+          <td>
+            ${canDelete
+              ? `<button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">ဖျက်ရန်</button>`
+              : `<span style="color:var(--muted); font-size:0.82rem;">မူလ Admin</span>`
+            }
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    window.deleteUser = function (id) {
+      if (!confirm("ဤအကောင့်ကို ဖျက်မှာ သေချာပါသလား?")) return;
+      db.users = db.users.filter((u) => u.id !== id);
+      saveDB();
+      renderSystemAdmin();
+    };
+
+    function escapeHTML(str) {
+      return String(str).replace(/[&<>"']/g, (s) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[s]));
+    }
+  </script>
+</body>
+</html>
