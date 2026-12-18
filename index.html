@@ -488,9 +488,9 @@
             ဒေတာများကို Browser ထဲတွင် အလိုအလျောက် သိမ်းဆည်းထားပြီး <b>JSON ဖိုင်</b> အဖြစ် Export ထုတ်ယူခြင်း သို့မဟုတ် အခြား ဖိုင်မှ Import ပြန်သွင်းခြင်း ပြုလုပ်နိုင်ပါသည်။
           </div>
           <div class="db-actions">
-            <button id="exportDbBtn" class="btn btn-primary">⬇️ Database ဖိုင် ထုတ်ယူမည် (.json)</button>
+            <button id="exportDbBtn" class="btn btn-primary">⬇️ Database ဖိုင် ထုတ်ယူမည် </button>
             <label class="btn btn-outline" style="cursor:pointer;">
-              ⬆️ Database ဖိုင် ထည့်သွင်းမည် (.json)
+              ⬆️ Database ဖိုင် ထည့်သွင်းမည် 
               <input id="importDbInput" type="file" accept=".json,application/json" style="display:none;" />
             </label>
             <button id="resetDemoDbBtn" class="btn btn-danger">♻️ မူလဒေတာ ပြန်တင်မည်</button>
@@ -911,92 +911,76 @@
         tbody.appendChild(tr);
       });
     }
+// Folder handle ကို memory (သို့မဟုတ် IndexedDB) ထဲမှာ သိမ်းထားနိုင်ပါတယ်
+let dbDirHandle = null;
+const DB_FILE_NAME = "tea-shop-db.json";
 
-    // ADMIN: SYSTEM (EXPORT / IMPORT JSON & USERS)
-    document.getElementById("exportDbBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(db, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `tea-shop-db-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
+async function pickDbFolder() {
+  if (!("showDirectoryPicker" in window)) {
+    alert("ဤ Browser သည် Folder တိုက်ရိုက် သိမ်းဆည်းမှုကို မပံ့ပိုးပါ။ Chrome သို့မဟုတ် Edge ကို အသုံးပြုပါ။");
+    return null;
+  }
+  dbDirHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+  return dbDirHandle;
+}
 
-    document.getElementById("importDbInput").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const imported = JSON.parse(reader.result);
-          if (!Array.isArray(imported.users) || !Array.isArray(imported.menu) || !Array.isArray(imported.orders)) {
-            alert("မှန်ကန်သော Database JSON ဖိုင် မဟုတ်ပါ။");
-            return;
-          }
-          db = imported;
-          saveDB();
-          alert("Database ဖိုင်ကို အောင်မြင်စွာ ထည့်သွင်းပြီးပါပြီ။");
-          renderPOS();
-          renderMenuAdmin();
-          renderSalesAdmin();
-          renderSystemAdmin();
-        } catch {
-          alert("JSON ဖိုင် ဖတ်၍မရပါ။");
-        }
-      };
-      reader.readAsText(file);
-      e.target.value = "";
-    });
+async function saveDbToFolder() {
+  if (!dbDirHandle) {
+    await pickDbFolder();
+    if (!dbDirHandle) return;
+  }
+  const fileHandle = await dbDirHandle.getFileHandle(DB_FILE_NAME, { create: true });
+  const writable = await fileHandle.createWritable();
+  await writable.write(JSON.stringify(db, null, 2));
+  await writable.close();
+}
 
-    document.getElementById("resetDemoDbBtn").addEventListener("click", () => {
-      if (!confirm("မူလ နမူနာဒေတာများသို့ ပြန်ပြောင်းမှာ သေချာပါသလား?")) return;
-      db = structuredClone(DEFAULT_DB);
-      saveDB();
-      renderPOS();
-      renderMenuAdmin();
-      renderSalesAdmin();
-      renderSystemAdmin();
-    });
+async function loadDbFromFolder() {
+  if (!dbDirHandle) {
+    await pickDbFolder();
+    if (!dbDirHandle) return;
+  }
+  const fileHandle = await dbDirHandle.getFileHandle(DB_FILE_NAME, { create: false });
+  const file = await fileHandle.getFile();
+  const text = await file.text();
+  const imported = JSON.parse(text);
 
-    document.getElementById("userForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const username = document.getElementById("newUsername").value.trim();
-      const name = document.getElementById("newFullName").value.trim();
-      const password = document.getElementById("newPassword").value;
-      const role = document.getElementById("newRole").value;
+  if (
+    !Array.isArray(imported.users) ||
+    !Array.isArray(imported.menu) ||
+    !Array.isArray(imported.orders)
+  ) {
+    alert("မှန်ကန်သော Database ဖိုင် မဟုတ်ပါ။");
+    return;
+  }
 
-      if (db.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
-        alert("ဤ Username ရှိပြီးသား ဖြစ်နေပါသည်။");
-        return;
-      }
+  db = imported;
+  saveDB();
+  renderPOS();
+  renderMenuAdmin();
+  renderSalesAdmin();
+  renderSystemAdmin();
+}
 
-      db.users.push({ id: "u-" + Date.now(), username, name, password, role });
-      saveDB();
-      e.target.reset();
-      renderSystemAdmin();
-    });
+// Button bindings (HTML မှာ exportDbBtn / importDbInput နေရာမှာ folder ခလုတ်များ သုံးနိုင်သည်)
+document.getElementById("exportDbBtn")?.addEventListener("click", async () => {
+  try {
+    await saveDbToFolder();
+    alert("ရွေးချယ်ထားသော Folder ထဲသို့ သိမ်းဆည်းပြီးပါပြီ။");
+  } catch (err) {
+    if (err.name !== "AbortError") alert("Folder ထဲသို့ သိမ်း၍မရပါ။");
+  }
+});
 
-    function renderSystemAdmin() {
-      const tbody = document.getElementById("usersTableBody");
-      tbody.innerHTML = "";
-      db.users.forEach((u) => {
-        const canDelete = u.username !== "admin";
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-          <td>${escapeHTML(u.username)}</td>
-          <td>${escapeHTML(u.name)}</td>
-          <td><span class="badge">${escapeHTML(u.role)}</span></td>
-          <td>
-            ${canDelete
-              ? `<button class="btn btn-danger btn-sm" onclick="deleteUser('${u.id}')">ဖျက်ရန်</button>`
-              : `<span style="color:var(--muted); font-size:0.82rem;">မူလ Admin</span>`
-            }
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
+document.getElementById("importDbInput")?.addEventListener("change", async (e) => {
+  e.target.value = "";
+  try {
+    await loadDbFromFolder();
+    alert("Folder ထဲမှ ဒေတာကို အောင်မြင်စွာ ထည့်သွင်းပြီးပါပြီ။");
+  } catch (err) {
+    if (err.name !== "AbortError") alert("Folder ထဲမှ ဖတ်၍မရပါ။");
+  }
+});
 
     window.deleteUser = function (id) {
       if (!confirm("ဤအကောင့်ကို ဖျက်မှာ သေချာပါသလား?")) return;
